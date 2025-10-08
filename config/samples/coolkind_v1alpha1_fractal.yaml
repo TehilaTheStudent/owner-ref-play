@@ -1,0 +1,10 @@
+apiVersion: coolkind.tutorial.kubebuilder.io/v1alpha1
+kind: CoolKind
+metadata:
+  name: fractal-root
+  namespace: default
+spec:
+  level: 0
+  pattern: fractal
+  branchingFactor: 4
+  foo: "fractal-tree-root"

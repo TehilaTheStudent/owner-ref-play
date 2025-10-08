@@ -1,0 +1,9 @@
+apiVersion: coolkind.tutorial.kubebuilder.io/v1alpha1
+kind: CoolKind
+metadata:
+  name: binary-root
+  namespace: default
+spec:
+  level: 0
+  pattern: binary
+  foo: "binary-tree-root"

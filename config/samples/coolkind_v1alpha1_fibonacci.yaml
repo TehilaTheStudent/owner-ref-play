@@ -1,0 +1,9 @@
+apiVersion: coolkind.tutorial.kubebuilder.io/v1alpha1
+kind: CoolKind
+metadata:
+  name: fibonacci-root
+  namespace: default
+spec:
+  level: 0
+  pattern: fibonacci
+  foo: "fibonacci-spiral-root"

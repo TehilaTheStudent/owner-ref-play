@@ -1,0 +1,4 @@
+## Append samples of your project ##
+resources:
+- coolkind_v1alpha1_coolkind.yaml
+# +kubebuilder:scaffold:manifestskustomizesamples
