@@ -24,7 +24,7 @@ import (
 // NOTE: json tags are required.  Any new fields you add must have json tags for the fields to be serialized.
 
 // GeometricPattern defines the type of geometric growth pattern
-// +kubebuilder:validation:Enum=linear;binary;fibonacci;fractal;spiral
+// +kubebuilder:validation:Enum=linear;binary;fibonacci;fractal;spiral;manytomany
 type GeometricPattern string
 
 const (
@@ -38,6 +38,9 @@ const (
 	FractalPattern GeometricPattern = "fractal"
 	// SpiralPattern creates children in a spiral arrangement
 	SpiralPattern GeometricPattern = "spiral"
+	// ManyToManyPattern creates a many-to-many ownership graph:
+	// root -> 10 children, 10 grandparents, each child owned by all grandparents
+	ManyToManyPattern GeometricPattern = "manytomany"
 )
 
 // CoolKindSpec defines the desired state of CoolKind

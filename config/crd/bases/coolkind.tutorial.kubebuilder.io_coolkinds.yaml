@@ -66,6 +66,7 @@ spec:
                 - fibonacci
                 - fractal
                 - spiral
+                - manytomany
                 type: string
               position:
                 description: Position defines the spatial coordinates in the geometric
