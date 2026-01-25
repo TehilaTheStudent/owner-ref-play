@@ -344,93 +344,84 @@ func (r *CoolKindReconciler) createChildIfNotExists(ctx context.Context, parent 
 
 // reconcileManyToMany handles the special many-to-many pattern:
 // - Root owns 10 children
-// - 10 grandparents are created
-// - Each child has owner refs to ALL grandparents (many-to-many)
+// - 10 grandchildren are created, each owned by ALL children (many-to-many)
 func (r *CoolKindReconciler) reconcileManyToMany(ctx context.Context, root *coolkindv1alpha1.CoolKind, log logr.Logger) error {
-	const count = 10
+	const count = 20
 
 	// Only the root (level 0) triggers the many-to-many creation
 	if root.Spec.Level != 0 {
 		return nil
 	}
 
-	// Step 1: Create 10 grandparents (no owner refs, they are top-level)
-	grandparents := make([]*coolkindv1alpha1.CoolKind, count)
-	for i := 0; i < count; i++ {
-		gpName := fmt.Sprintf("%s-grandparent-%d", root.Name, i)
-		grandparents[i] = &coolkindv1alpha1.CoolKind{
-			ObjectMeta: metav1.ObjectMeta{
-				Name:      gpName,
-				Namespace: root.Namespace,
-			},
-			Spec: coolkindv1alpha1.CoolKindSpec{
-				Level:   2, // Grandparents are at level 2 (conceptually above children)
-				Pattern: coolkindv1alpha1.ManyToManyPattern,
-				Foo:     &gpName,
-			},
-		}
-		if err := r.createIfNotExists(ctx, grandparents[i], log); err != nil {
-			return err
-		}
-	}
-
-	// Step 2: Fetch the created grandparents to get their UIDs for owner refs
-	grandparentRefs := make([]metav1.OwnerReference, count)
-	for i := 0; i < count; i++ {
-		var gp coolkindv1alpha1.CoolKind
-		if err := r.Get(ctx, types.NamespacedName{Name: grandparents[i].Name, Namespace: root.Namespace}, &gp); err != nil {
-			log.Error(err, "Failed to get grandparent", "name", grandparents[i].Name)
-			return err
-		}
-		grandparentRefs[i] = metav1.OwnerReference{
-			APIVersion: gp.APIVersion,
-			Kind:       gp.Kind,
-			Name:       gp.Name,
-			UID:        gp.UID,
-		}
-		// Ensure APIVersion and Kind are set
-		if grandparentRefs[i].APIVersion == "" {
-			grandparentRefs[i].APIVersion = "coolkind.tutorial.kubebuilder.io/v1alpha1"
-		}
-		if grandparentRefs[i].Kind == "" {
-			grandparentRefs[i].Kind = "CoolKind"
-		}
-	}
-
-	// Step 3: Create 10 children owned by root AND all grandparents (many-to-many)
+	// Step 1: Create 10 children owned by root
+	children := make([]*coolkindv1alpha1.CoolKind, count)
 	for i := 0; i < count; i++ {
 		childName := fmt.Sprintf("%s-child-%d", root.Name, i)
-		child := &coolkindv1alpha1.CoolKind{
+		children[i] = &coolkindv1alpha1.CoolKind{
 			ObjectMeta: metav1.ObjectMeta{
 				Name:      childName,
 				Namespace: root.Namespace,
 			},
 			Spec: coolkindv1alpha1.CoolKindSpec{
-				Level:   1, // Children are at level 1
+				Level:   1,
 				Pattern: coolkindv1alpha1.ManyToManyPattern,
 				Foo:     &childName,
 			},
 		}
 
 		// Set root as controller owner
-		if err := controllerutil.SetControllerReference(root, child, r.Scheme); err != nil {
+		if err := controllerutil.SetControllerReference(root, children[i], r.Scheme); err != nil {
 			log.Error(err, "Failed to set controller reference for child", "childName", childName)
 			return err
 		}
 
-		// Add all grandparents as additional (non-controller) owners
-		child.OwnerReferences = append(child.OwnerReferences, grandparentRefs...)
+		if err := r.createIfNotExists(ctx, children[i], log); err != nil {
+			return err
+		}
+	}
 
-		if err := r.createIfNotExists(ctx, child, log); err != nil {
+	// Step 2: Fetch the created children to get their UIDs for owner refs
+	childRefs := make([]metav1.OwnerReference, count)
+	for i := 0; i < count; i++ {
+		var child coolkindv1alpha1.CoolKind
+		if err := r.Get(ctx, types.NamespacedName{Name: children[i].Name, Namespace: root.Namespace}, &child); err != nil {
+			log.Error(err, "Failed to get child", "name", children[i].Name)
+			return err
+		}
+		childRefs[i] = metav1.OwnerReference{
+			APIVersion: "coolkind.tutorial.kubebuilder.io/v1alpha1",
+			Kind:       "CoolKind",
+			Name:       child.Name,
+			UID:        child.UID,
+		}
+	}
+
+	// Step 3: Create 10 grandchildren, each owned by ALL children (many-to-many)
+	for i := 0; i < count; i++ {
+		gcName := fmt.Sprintf("%s-grandchild-%d", root.Name, i)
+		grandchild := &coolkindv1alpha1.CoolKind{
+			ObjectMeta: metav1.ObjectMeta{
+				Name:            gcName,
+				Namespace:       root.Namespace,
+				OwnerReferences: childRefs, // All children as owners
+			},
+			Spec: coolkindv1alpha1.CoolKindSpec{
+				Level:   2,
+				Pattern: coolkindv1alpha1.ManyToManyPattern,
+				Foo:     &gcName,
+			},
+		}
+
+		if err := r.createIfNotExists(ctx, grandchild, log); err != nil {
 			return err
 		}
 	}
 
 	log.Info("ManyToMany pattern complete",
 		"root", root.Name,
-		"grandparents", count,
 		"children", count,
-		"ownerRefsPerChild", count+1) // +1 for root
+		"grandchildren", count,
+		"ownerRefsPerGrandchild", count)
 
 	return nil
 }
